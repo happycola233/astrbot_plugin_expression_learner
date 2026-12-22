@@ -449,6 +449,12 @@ input[type="checkbox"] {
   border-radius: 50%;
 }
 
+/* The picture is there. See-through ones are mostly drawn for a white page. */
+.avatar.seen {
+  color: transparent;
+  background: #fff;
+}
+
 .avatar img {
   position: absolute;
   inset: 0;

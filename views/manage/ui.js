@@ -93,25 +93,32 @@ export const skeleton = (rows) => `<div class="card skeleton">${"<i></i>".repeat
 export const spinner = `<span class="spin" role="status" aria-label="正在加载"></span>`;
 
 // The letter shows until the picture from QQ is there, or if it never comes.
-export const avatar = (name, uid) =>
-  `<span class="avatar" aria-hidden="true">${esc([...name][0] || "?")}${
-    /^[1-9]\d{4,11}$/.test(uid)
-      ? `<img src="https://q1.qlogo.cn/g?b=qq&nk=${uid}&s=100" alt="" referrerpolicy="no-referrer" />`
-      : ""
+const loaded = new Set();
+const portrait = (letter, source) =>
+  `<span class="avatar${loaded.has(source) ? " seen" : ""}" aria-hidden="true">${esc(letter)}${
+    source ? `<img src="${source}" alt="" referrerpolicy="no-referrer" />` : ""
   }</span>`;
+const isNumber = (id) => /^[1-9]\d{4,11}$/.test(id);
 
-// The same for a group.
+export const avatar = (name, uid) =>
+  portrait([...name][0] || "?", isNumber(uid) ? `https://q1.qlogo.cn/g?b=qq&nk=${uid}&s=100` : "");
 export const groupAvatar = (name, id) =>
-  `<span class="avatar" aria-hidden="true">${esc([...name][0] || "群")}${
-    /^[1-9]\d{4,11}$/.test(id)
-      ? `<img src="https://p.qlogo.cn/gh/${id}/${id}/100" alt="" referrerpolicy="no-referrer" />`
-      : ""
-  }</span>`;
+  portrait([...name][0] || "群", isNumber(id) ? `https://p.qlogo.cn/gh/${id}/${id}/100` : "");
 
 document.addEventListener(
+  "load",
+  ({ target }) => {
+    if (!target.matches?.(".avatar img")) return;
+    // Some pictures are see-through, and the letter would be seen behind them.
+    loaded.add(target.getAttribute("src"));
+    target.parentElement.classList.add("seen");
+  },
+  true,
+);
+document.addEventListener(
   "error",
-  (event) => {
-    if (event.target.matches?.(".avatar img, .poke img")) event.target.remove();
+  ({ target }) => {
+    if (target.matches?.(".avatar img, .poke img")) target.remove();
   },
   true,
 );
