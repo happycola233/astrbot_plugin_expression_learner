@@ -122,7 +122,7 @@ def parse_expressions(text: str, first: int, last: int) -> list[tuple[str, str, 
     PLUGIN_NAME,
     "happycola233",
     "学习群友的说话方式（情境 → 表达），回复时挑几条合适的让机器人借用",
-    "1.2.0",
+    "1.2.1",
 )
 class ExpressionLearner(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
@@ -144,7 +144,7 @@ class ExpressionLearner(Star):
             ("update", self.api_update, ["POST"], "编辑表达"),
             ("delete", self.api_delete, ["POST"], "删除表达"),
             ("learn", self.api_learn, ["POST"], "立即学习"),
-            ("rebuild", self.api_rebuild, ["POST"], "重建向量"),
+            ("rebuild", self.api_rebuild, ["POST"], "补上缺的向量"),
             ("clear", self.api_clear, ["POST"], "清空一个群的表达"),
         ):
             context.register_web_api(
@@ -345,6 +345,9 @@ class ExpressionLearner(Star):
                 f"Expression learning in group {group_id}: {len(new_rows)} messages, "
                 f"{added} added, {merged} merged, {removed} removed by the cap"
             )
+            if vectors:
+                # The model answers, so make up for requests that failed before.
+                self._start_rebuild(group_id, model)
             return {
                 "messages": len(new_rows),
                 "added": added,
@@ -573,11 +576,21 @@ class ExpressionLearner(Star):
         provider, model = self._embedder()
         if provider is None:
             return error_response("没有配置可用的嵌入模型")
+        return json_response({"started": self._start_rebuild(group_id, model)})
+
+    def _start_rebuild(self, group_id: str, model: str) -> bool:
+        """Embed in the background what has no vector from the model yet.
+
+        Returns:
+            Whether there is something to do that is not being done already.
+        """
         if group_id in self.rebuilding:
-            return json_response({"started": False})
+            return False
+        if not self.store.without_vector(group_id, model, 1):
+            return False
         self.rebuilding[group_id] = "0"
         self._spawn(self._rebuild(group_id, model))
-        return json_response({"started": True})
+        return True
 
     async def _rebuild(self, group_id: str, model: str) -> None:
         """Embed every expression of a group that has no vector from the model."""

@@ -81,11 +81,11 @@ function noticeHtml(group) {
   const say = (text, extra = "") => `${icon("alert")}<div>${text}</div>${extra}`;
   if (!groups.length) return say("还没有要学习的群。先在插件配置的「学习的群」里填上群号。");
   if (!group.learning_enabled) return say("这个群已经不在「学习的群」里：不会再学，回复时也不会用到这里的说法。");
-  if (group.rebuilding) return say(`正在重建向量，已完成 ${esc(group.rebuilding)} 条…`);
+  if (group.rebuilding) return say(`正在补上缺的向量，已完成 ${esc(group.rebuilding)} 条…`);
   if (embedding.active && group.no_vector) {
     return say(
-      `有 ${amount(group.no_vector)} 条还没有向量，挑选时用不上。`,
-      `<button class="btn small" type="button" data-do="rebuild">重建向量</button>`,
+      `有 ${amount(group.no_vector)} 条还没有向量，暂时挑不到。下次学到新说法后会自动补上，也可以现在就补。`,
+      `<button class="btn small" type="button" data-do="rebuild">现在补上</button>`,
     );
   }
   if (!embedding.active && embedding.available.length) {
