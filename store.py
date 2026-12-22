@@ -10,6 +10,7 @@ import math
 import random
 import sqlite3
 import time
+from datetime import datetime, timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -390,7 +391,9 @@ class ExpressionStore:
         row = self.db.execute(
             "SELECT COUNT(*) AS total, COALESCE(SUM(featured), 0) AS featured, "
             "COALESCE(SUM(created_at >= ?), 0) AS new_7d, "
-            "COALESCE(SUM(vector IS NULL OR vector_model != ?), 0) AS no_vector "
+            "COALESCE(SUM(vector IS NULL OR vector_model != ?), 0) AS no_vector, "
+            "COALESCE(SUM(use_count), 0) AS uses, "
+            "COALESCE(SUM(use_count > 0), 0) AS used "
             "FROM expressions WHERE group_id = ?",
             (week_ago, model, group_id),
         ).fetchone()
@@ -399,8 +402,34 @@ class ExpressionStore:
             "featured": row["featured"],
             "new_7d": row["new_7d"],
             "no_vector": row["no_vector"] if model else 0,
+            "uses": row["uses"],
+            "used": row["used"],
             "unlearned": self.unlearned_count(group_id),
         }
+
+    def growth(self, group_id: str, days: int) -> list[dict]:
+        """How many expressions still stored were first learned on each day.
+
+        Args:
+            group_id: Group ID.
+            days: How many days to look back, today included.
+
+        Returns:
+            Start of the day and number of expressions, the oldest day first.
+        """
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        starts = [today - timedelta(days=back) for back in range(days - 1, -1, -1)]
+        found = dict.fromkeys((f"{start:%Y-%m-%d}" for start in starts), 0)
+        for row in self.db.execute(
+            "SELECT date(created_at, 'unixepoch', 'localtime') AS day, COUNT(*) AS n "
+            "FROM expressions WHERE group_id = ? AND created_at >= ? GROUP BY day",
+            (group_id, starts[0].timestamp()),
+        ):
+            found[row["day"]] = row["n"]
+        return [
+            {"ts": start.timestamp(), "added": found[f"{start:%Y-%m-%d}"]}
+            for start in starts
+        ]
 
     def search(
         self,
@@ -408,9 +437,10 @@ class ExpressionStore:
         query: str,
         sort: str,
         featured_only: bool,
-        page: int,
-        size: int,
+        offset: int,
+        limit: int,
     ) -> tuple[list[dict], int]:
+        """Expressions for the page's list, and how many there are in all."""
         where = ["group_id = ?"]
         args: list = [group_id]
         if query:
@@ -425,9 +455,9 @@ class ExpressionStore:
         rows = self.db.execute(
             "SELECT id, situation, style, examples, count, use_count, featured, "
             f"created_at, last_learned, last_used FROM expressions WHERE {clause} "
-            f"ORDER BY {SORT_COLUMNS.get(sort, SORT_COLUMNS['learned'])} "
+            f"ORDER BY {SORT_COLUMNS.get(sort, SORT_COLUMNS['learned'])}, id DESC "
             "LIMIT ? OFFSET ?",
-            [*args, size, (page - 1) * size],
+            [*args, limit, offset],
         ).fetchall()
         items = []
         for row in rows:

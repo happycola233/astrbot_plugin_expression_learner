@@ -41,6 +41,9 @@ EMBED_TIMEOUT = 8
 # After an embedding failure, use text matching for this long before retrying.
 EMBED_RETRY_AFTER = 300
 REBUILD_BATCH = 32
+# Rows the page loads at a time, and days in its chart.
+PAGE_SIZE = 40
+GROWTH_DAYS = 30
 
 LEARN_PROMPT = """下面是一个 QQ 群的聊天记录，每行开头的 [编号] 是消息编号，冒号前是发言人的昵称。
 编号小于 {first} 的消息只是前文，帮你理解语境；只从编号 {first} 到 {last} 的消息里学。
@@ -119,7 +122,7 @@ def parse_expressions(text: str, first: int, last: int) -> list[tuple[str, str, 
     PLUGIN_NAME,
     "happycola233",
     "学习群友的说话方式（情境 → 表达），回复时挑几条合适的让机器人借用",
-    "1.0.0",
+    "1.2.0",
 )
 class ExpressionLearner(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
@@ -253,6 +256,9 @@ class ExpressionLearner(Star):
         ):
             return
         self.umos[group_id] = event.unified_msg_origin
+        name = getattr(event.message_obj.group, "group_name", None) or ""
+        if name and name != self.store.get_state(f"name:{group_id}"):
+            self.store.set_state(f"name:{group_id}", name)
         self.store.add_message(group_id, event.get_sender_name() or sender, text)
         if (
             not self._lock(group_id).locked()
@@ -466,6 +472,8 @@ class ExpressionLearner(Star):
             groups.append(
                 {
                     "group_id": group_id,
+                    "name": self.store.get_state(f"name:{group_id}"),
+                    "growth": self.store.growth(group_id, GROWTH_DAYS),
                     "learning_enabled": group_id in learn_groups,
                     "learning": self._lock(group_id).locked(),
                     "last_learn": float(
@@ -489,6 +497,7 @@ class ExpressionLearner(Star):
                     "pick_count": self._int("pick_count", 5),
                     "featured_only": bool(self.config.get("featured_only", False)),
                     "batch_size": self._int("batch_size", 40),
+                    "max_per_group": self._int("max_per_group", 5000),
                     "use_in_private": bool(self.config.get("use_in_private", True)),
                 },
             }
@@ -496,19 +505,16 @@ class ExpressionLearner(Star):
 
     async def api_list(self):
         group_id = str(request.query.get("group", "") or "")
-        page = max(1, request.query.get("page", 1, type=int) or 1)
-        size = min(max(request.query.get("size", 30, type=int) or 30, 10), 100)
+        offset = max(0, request.query.get("offset", 0, type=int) or 0)
         items, total = self.store.search(
             group_id,
             str(request.query.get("q", "") or "").strip(),
             str(request.query.get("sort", "learned") or "learned"),
             request.query.get("featured", "0") == "1",
-            page,
-            size,
+            offset,
+            PAGE_SIZE,
         )
-        return json_response(
-            {"items": items, "total": total, "page": page, "size": size}
-        )
+        return json_response({"items": items, "total": total})
 
     async def api_update(self):
         payload = await request.json(default={})
