@@ -4,6 +4,7 @@ desc: 从群聊里学群友的说话方式（情境 → 表达），用嵌入模
 version: v1.2.2
 author: happycola233
 repo: https://github.com/happycola233/astrbot_plugin_expression_learner
+astrbot_version: ">=4.30.0"
 views:
   - name: manage
     target: plugin_page
