@@ -11,6 +11,7 @@ import asyncio
 import json
 import re
 import time
+from typing import Any
 
 import numpy as np
 from astrbot.api import AstrBotConfig, logger
@@ -118,11 +119,26 @@ def parse_expressions(text: str, first: int, last: int) -> list[tuple[str, str, 
     return items[:MAX_PER_BATCH]
 
 
+def was_typed(raw: Any) -> bool:
+    """Whether a message is something its sender typed.
+
+    AstrBot turns voice messages into text, and some plugins open merged
+    forwards. Only the original message tells that from typed text.
+
+    Args:
+        raw: The message as QQ sent it.
+    """
+    parts = raw.get("message") if isinstance(raw, dict) else None
+    return not isinstance(parts, list) or not any(
+        part.get("type") in ("record", "forward") for part in parts
+    )
+
+
 @register(
     PLUGIN_NAME,
     "happycola233",
     "学习群友的说话方式（情境 → 表达），回复时挑几条合适的让机器人借用",
-    "1.2.1",
+    "1.2.2",
 )
 class ExpressionLearner(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
@@ -226,12 +242,10 @@ class ExpressionLearner(Star):
 
     @filter.event_message_type(filter.EventMessageType.GROUP_MESSAGE, priority=50)
     async def collect(self, event: AstrMessageEvent):
-        """Keep group members' plain text for the next learning batch.
+        """Keep what group members typed for the next learning batch.
 
-        Runs after QQ 消息增强 (priority 100), so voice transcripts carry their
-        "[语音]" tag and merged forwards are expanded; both are skipped, as are
-        the bot's own messages, blacklisted senders, messages that @ the bot,
-        commands, links and long texts.
+        Skips the bot's own messages, blacklisted senders, messages that @ the
+        bot, commands, links, long texts, voice messages and merged forwards.
 
         Args:
             event: The incoming group message.
@@ -246,12 +260,13 @@ class ExpressionLearner(Star):
         chain = event.get_messages()
         if any(isinstance(comp, At) and str(comp.qq) == self_id for comp in chain):
             return
+        if not was_typed(event.message_obj.raw_message):
+            return
         text = "".join(comp.text for comp in chain if isinstance(comp, Plain)).strip()
         if (
             not text
             or len(text) > MAX_MESSAGE_CHARS
-            or text.startswith(("/", "[语音]"))
-            or "[合并转发]" in text
+            or text.startswith("/")
             or LINK_PATTERN.search(text)
         ):
             return
