@@ -1,6 +1,14 @@
 name: astrbot_plugin_expression_learner
 display_name: 表达学习
-desc: 从群聊里学群友的说话方式（情境 → 表达），用嵌入模型合并相同的说法；回复时挑几条贴近当前聊天的让机器人借用。带管理页面。
+desc: 从 QQ 群聊里学群友怎么说话（什么情境 → 用什么表达），意思相同的合并成一条；回复时挑几条贴近当前聊天的，让机器人自然地借用。带管理页面，可以搜索、编辑、标精选。
+short_desc: 从 QQ 群聊里学群友怎么说话，回复时挑几条贴近的让机器人借用。
+category: ai_context
+tags:
+  - QQ
+  - 群聊
+  - 拟人
+  - 说话风格
+  - 自学习
 version: v1.2.2
 author: happycola233
 repo: https://github.com/happycola233/astrbot_plugin_expression_learner
