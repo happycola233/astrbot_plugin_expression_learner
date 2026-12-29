@@ -18,13 +18,13 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/happycola233/astrbot_plugin_expression_learner/main/docs/screenshots/overview-dark.png">
   <img src="docs/screenshots/overview.png" alt="表达学习管理页，查看近三十天的学习情况，以及每种说法的使用情境、例句和次数" width="100%">
 </picture>
 
 <p align="center">
   在 AstrBot WebUI 里搜索、改写、标精选，手机上也能操作。<br>
-  <sub>截图中的群聊、头像、模型名称、例句和统计数据均为虚构。</sub>
+  <sub>截图中的群聊、头像、模型名称、例句和统计数据均为虚构 · <a href="docs/screenshots/overview.png">浅色原图</a> · <a href="docs/screenshots/overview-dark.png">深色原图</a></sub>
 </p>
 
 比如每次集合，群里总有人说「出门了」，过了十分钟还不见人。机器人学到的可能是这样一条说法。
@@ -45,10 +45,15 @@
 | 已经有对话模型，想让机器人学群友的口吻 | **表达学习**（本页） · 从指定的 QQ 群学说话方式，回复时挑几条作参考。嵌入模型可选 |
 | 用 OpenAI Responses 接入 GPT，想联网搜索又保留插件工具 | [GPT 联网](https://github.com/happycola233/astrbot_plugin_gpt_web) · 让两类工具一起用。其他支持工具调用的模型也能读网页 |
 | QQ 用 aiocqhttp，想把 B 站分享变成能直接播放的视频 | [B 站视频发送](https://github.com/happycola233/astrbot_plugin_bilibili_video_sender) · 处理链接和小程序卡片。需要 ffmpeg，无需对话模型 |
+| 在 QQ 里画几版插画，或发照片让机器人改图 | [聊天生图](https://github.com/happycola233/astrbot_plugin_chat_painter) · 按编号继续改图。需要 AstrBot 4.30.5+、SnowLuma 和图片服务。[搭配说明](#画图需要表达学习吗) |
 
 **只想学口气**，单装表达学习，继续沿用你现在的回复方式。没有嵌入模型也能用，先按文字合并、按次数挑选。想让挑出的说法更贴近话题，再配嵌入模型。
 
 **还想让机器人主动接话**，搭配 [读空气](https://github.com/happycola233/astrbot_plugin_read_the_room)。它负责决定要不要回、接哪条，表达学习只在写回复时提供参考。在两个插件的「接管的群」和「学习的群」里分别填好群号。
+
+### 画图需要表达学习吗
+
+只想在 QQ 里画图、改照片，单装 **[聊天生图](https://github.com/happycola233/astrbot_plugin_chat_painter)** 就够了。想让机器人平时说话更像群友，再启用表达学习。两个插件的群名单分别设置。
 
 ## 安装
 
