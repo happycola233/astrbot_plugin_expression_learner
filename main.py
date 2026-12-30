@@ -138,7 +138,7 @@ def was_typed(raw: Any) -> bool:
     PLUGIN_NAME,
     "happycola233",
     "学习群友的说话方式（情境 → 表达），回复时挑几条合适的让机器人借用",
-    "1.2.2",
+    "1.2.3",
 )
 class ExpressionLearner(Star):
     def __init__(self, context: Context, config: AstrBotConfig):

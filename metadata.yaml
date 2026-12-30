@@ -9,7 +9,7 @@ tags:
   - 拟人
   - 说话风格
   - 自学习
-version: v1.2.2
+version: v1.2.3
 author: happycola233
 repo: https://github.com/happycola233/astrbot_plugin_expression_learner
 astrbot_version: ">=4.30.0"
